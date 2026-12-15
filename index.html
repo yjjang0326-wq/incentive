@@ -709,7 +709,7 @@ function bridge(co, label){
     ["− 공통비 부서 비용", -co.tgCost, -co.acCost, "neg"],
     ...((co.oiTg||co.oiAc) ? [["+ 기타수익 (임대·이자·지원금 등)", co.oiTg, co.oiAc, ""]] : []),
     ["= 전사 영업이익 (성과급 전)", co.coTarget, co.coActual, "sum"],
-    ["− 성과급 총액", null, -co.pool, "neg"],
+    ["− 성과급 총액 (고정 인센티브 선지급분 제외)", null, -co.pool, "neg"],
     ["= 성과급 반영 후 전사 영업이익", null, co.after, "sum"]
   ];
   let h=`<div class="tbl-wrap"><table class="bridge"><thead><tr><th class="l">항목</th><th>목표</th><th>${label}</th><th>차이</th></tr></thead><tbody>`;
@@ -826,6 +826,8 @@ function actualView(){
   const need = teams.length+ohs.length;
   const totRev = co.tgRev? co.acRev/co.tgRev*100:null;
   const tl = conf? "확정 목표" : "목표(미확정)";
+  const fxList = teams.flatMap(t=>(t.members||[]).filter(isFixed).map(m=>({who:`${t.name.replace(/마케팅팀$/,"")} ${m.name}분`, amt:fixedAmt(m,(A[t.id]||{}).rev)})));
+  const fxNote = fxList.length? `<br><span class="small">${fxList.map(f=>`${esc(f.who)} ${man(f.amt)}`).join(" · ")} 선지급분 제외</span>` : "";
   let h = conf
     ? `<div class="notice lock"><span>확정 목표 기준 · ${fmtDate(p.confirmed.at)} 확정 · ${p.confirmed.ruleAt?`산정 기준 ${fmtDate(p.confirmed.ruleAt)} 반영본 적용`:"확정 당시 산정 기준 적용"}</span><span class="small">${entered}/${need}개 항목 실적 입력</span></div>`
     : `<div class="notice warn"><span><b>${esc(p.label)} 목표가 아직 확정되지 않았습니다.</b> 실적은 입력·저장되지만, 성과급은 목표를 확정한 뒤에 계산됩니다.${p.source?` · 실적 출처: ${esc(p.source)}`:""}</span><span class="actions"><a href="#plan"><button>목표 설정으로 가기</button></a><span class="small">${entered}/${need}개 항목 실적 입력</span></span></div>`;
@@ -836,7 +838,7 @@ function actualView(){
   h+=`<div class="kpis">
     <div class="kpi"><span class="eyebrow">전사 매출</span><span class="v">${man(co.allRev)}</span><span class="s">성과급 대상 4개 팀 ${man(co.acRev)}${co.tgRev?` · 목표 대비 <span class="pill ${rateClass(totRev)}">${pct(totRev)}</span>`:""}</span></div>
     <div class="kpi"><span class="eyebrow">전사 영업이익 (성과급 전)</span><span class="v" style="${co.coActual<0?"color:var(--bad)":""}">${man(co.coActual)}</span><span class="s">${co.tgTeamP?`목표 ${man(co.coTarget)} · <span class="pill ${rateClass(co.coRate)}">${pct(co.coRate)}</span>`:"목표 미설정"}</span></div>
-    <div class="kpi"><span class="eyebrow">성과급 총액${conf&&!co.complete?" (잠정)":""}</span><span class="v">${conf?man(co.pool):"–"}</span><span class="s">${conf?`전사 영업이익 대비 ${co.coActual>0?pct(co.pool/co.coActual*100):"–"}`:"목표 확정 후 계산"}</span></div>
+    <div class="kpi"><span class="eyebrow">성과급 총액${conf&&!co.complete?" (잠정)":""}</span><span class="v">${conf?man(co.pool):"–"}</span><span class="s">${conf?`전사 영업이익 대비 ${co.coActual>0?pct(co.pool/co.coActual*100):"–"}${fxNote}`:"목표 확정 후 계산"}</span></div>
     <div class="kpi"><span class="eyebrow">공통비 실제</span><span class="v">${man(co.acCost)}</span><span class="s">${co.tgCost?`예산 ${man(co.tgCost)}`:"예산 미설정"}</span></div>
   </div>`;
 
