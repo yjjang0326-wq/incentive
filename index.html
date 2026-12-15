@@ -1109,16 +1109,16 @@ function metricSeg(labels){
   return `<div class="seg" role="group" aria-label="그래프 항목">${labels.map(([k,l])=>`<button data-act="ymetric" data-v="${k}" aria-pressed="${yearMetric===k}">${l}</button>`).join("")}</div>`;
 }
 function yearCompany(months){
-  const tg=[],ac=[]; let n=0, s={tR:0,aR:0,oR:0,tC:0,aC:0,tO:0,aO:0,pool:0,payN:0};
+  const tg=[],ac=[]; let n=0, s={tR:0,aR:0,oR:0,tC:0,aC:0,tO:0,aO:0,pool:0,payN:0,mR:0,mO:0,mN:0};
   months.forEach(x=>{ if(!x.d){ tg.push(null); ac.push(null); return; } const c=x.d.co, a=x.d.showAct;
     tg.push(yearMetric==="rev"? nz(c.tgRev) : (c.tgRev? c.coTarget : null));
     ac.push(a&&c.teamComplete&&(yearMetric==="rev"||c.costComplete)? (yearMetric==="rev"?c.allRev:c.coActual) : null);
-    if(a&&c.complete){ n++; s.tR+=c.tgRev; s.aR+=c.acRev; s.oR+=c.ohRev; s.tC+=c.tgCost; s.aC+=c.acCost; s.tO+=c.tgRev?c.coTarget:0; s.aO+=c.coActual; }
+    if(a&&c.complete){ n++; s.tR+=c.tgRev; s.aR+=c.acRev; s.oR+=c.ohRev; s.tC+=c.tgCost; s.aC+=c.acCost; s.tO+=c.tgRev?c.coTarget:0; s.aO+=c.coActual; if(c.tgRev){ s.mR+=c.acRev; s.mO+=c.coActual; s.mN++; } }
     if(x.d.confirmed&&c.complete){ s.pool+=c.pool; s.payN++; } });
   const rr=(a,t)=>t?a/t*100:null;
   let h=`<div class="kpis">
-    <div class="kpi"><span class="eyebrow">누계 전사 매출</span><span class="v">${man(s.aR+s.oR)}</span><span class="s">성과급 대상 4개 팀 ${man(s.aR)}${s.tR?` · 목표 대비 <span class="pill ${rateClass(rr(s.aR,s.tR))}">${pct(rr(s.aR,s.tR))}</span>`:""}</span></div>
-    <div class="kpi"><span class="eyebrow">누계 전사 영업이익</span><span class="v" style="${s.aO<0?"color:var(--bad)":""}">${man(s.aO)}</span><span class="s">${s.tR?`목표 ${man(s.tO)} · <span class="pill ${rateClass(rr(s.aO,s.tO))}">${pct(rr(s.aO,s.tO))}</span>`:"목표 미설정"}</span></div>
+    <div class="kpi"><span class="eyebrow">누계 전사 매출</span><span class="v">${man(s.aR+s.oR)}</span><span class="s">성과급 대상 4개 팀 ${man(s.aR)}${s.tR?` · 목표 있는 ${s.mN}개월 기준 <span class="pill ${rateClass(rr(s.mR,s.tR))}">${pct(rr(s.mR,s.tR))}</span>`:""}</span></div>
+    <div class="kpi"><span class="eyebrow">누계 전사 영업이익</span><span class="v" style="${s.aO<0?"color:var(--bad)":""}">${man(s.aO)}</span><span class="s">${s.tR?`목표 ${man(s.tO)} · 같은 ${s.mN}개월 실적 ${man(s.mO)} · <span class="pill ${rateClass((s.tO>0?rr(s.mO,s.tO):null))}">${pct((s.tO>0?rr(s.mO,s.tO):null))}</span>`:"목표 미설정"}</span></div>
     <div class="kpi"><span class="eyebrow">누계 성과급</span><span class="v">${man(s.pool)}</span><span class="s">목표 확정 ${s.payN}개월 기준</span></div>
     <div class="kpi"><span class="eyebrow">실적 입력</span><span class="v">${n}개월</span><span class="s">월 기간 ${months.filter(x=>x.p).length}개 등록</span></div></div>`;
   h+=metricSeg([["rev","매출"],["op","전사 영업이익"]])+chart(tg,ac,yearMetric==="rev"?"매출":"전사 영업이익");
@@ -1131,18 +1131,19 @@ function yearCompany(months){
       <td class="num">${a&&c.teamComplete?cellN(c.acTeamP):dash}</td><td class="num">${a&&c.costComplete?cellN(c.acCost):dash}</td>
       <td class="num">${c.tgRev?cellN(c.coTarget):dash}</td><td class="num">${a&&c.complete?cellN(c.coActual):dash}</td><td>${a&&c.complete&&c.tgRev?rateCell(c.coRate):dash}</td>
       <td class="num">${x.d.confirmed?`<b>${cellN(c.pool)}</b>${c.complete?"":`<div class="small muted">잠정</div>`}`:`<span class="small muted">${x.d.hasAct?"목표 확정 후":"–"}</span>`}</td><td>${openBtn(x)}</td></tr>`; });
-  h+=`<tr class="total"><td>누계</td><td class="l">${n}개월</td><td class="num">${nf.format(s.aR+s.oR)}</td><td class="num">${s.tR?nf.format(s.tR):"–"}</td><td class="num">${nf.format(s.aR)}</td><td>${rateCell(rr(s.aR,s.tR))}</td><td class="num">${nf.format(Math.round(s.aO+s.aC))}</td><td class="num">${nf.format(s.aC)}</td><td class="num">${s.tR?nf.format(s.tO):"–"}</td><td class="num">${nf.format(s.aO)}</td><td>${rateCell(rr(s.aO,s.tO))}</td><td class="num">${nf.format(Math.round(s.pool))}</td><td></td></tr>`;
-  h+=`</tbody></table></div><p class="small muted" style="margin:0">금액 단위: 원 · 전사 매출 = 4개 팀 매출 + 공통비 부서 자체 매출(영업팀·대표이사및임원 등), 손익보고서의 매출액과 같음 · 전사 영업이익 = 팀 영업이익 합계 − 공통비 순비용</p>`;
+  h+=`<tr class="total"><td>누계</td><td class="l">${n}개월</td><td class="num">${nf.format(s.aR+s.oR)}</td><td class="num">${s.tR?nf.format(s.tR):"–"}</td><td class="num">${nf.format(s.aR)}</td><td>${rateCell(rr(s.mR,s.tR))}</td><td class="num">${nf.format(Math.round(s.aO+s.aC))}</td><td class="num">${nf.format(s.aC)}</td><td class="num">${s.tR?nf.format(s.tO):"–"}</td><td class="num">${nf.format(s.aO)}</td><td>${rateCell((s.tO>0?rr(s.mO,s.tO):null))}</td><td class="num">${nf.format(Math.round(s.pool))}</td><td></td></tr>`;
+  h+=`</tbody></table></div><p class="small muted" style="margin:0">금액 단위: 원 · 전사 매출 = 4개 팀 매출 + 공통비 부서 자체 매출(영업팀·대표이사및임원 등), 손익보고서의 매출액과 같음 · 전사 영업이익 = 팀 영업이익 합계 − 공통비 순비용 · 달성률은 목표가 있는 달의 실적만 목표와 비교</p>`;
   h+=`<h3>팀별 누계</h3><div class="tbl-wrap"><table><thead><tr><th class="l">팀</th><th>누계 목표 매출</th><th>누계 실제 매출</th><th>매출 달성률</th><th>누계 목표 팀 영업이익</th><th>누계 실제 팀 영업이익</th><th>영업이익 달성률</th><th>누계 성과급(원)</th><th></th></tr></thead><tbody>`;
   config.teams.forEach(t=>{ const a=teamYtd(months,t.id);
-    h+=`<tr><td class="team-name">${esc(t.name)}${(t.parts||[]).length?`<div class="team-meta">${t.parts.map(x=>esc(x.name)).join(" + ")}</div>`:""}</td><td class="num">${a.tR?nf.format(a.tR):"–"}</td><td class="num">${cellN(a.aR)}</td><td>${rateCell(rr(a.aR,a.tR))}</td><td class="num">${a.tP?nf.format(a.tP):"–"}</td><td class="num">${cellN(a.aP)}</td><td>${rateCell(rr(a.aP,a.tP))}</td><td class="num"><b>${nf.format(Math.round(a.pool))}</b></td><td><button class="ghost small" data-act="yview" data-v="${t.id}">상세</button></td></tr>`; });
+    h+=`<tr><td class="team-name">${esc(t.name)}${(t.parts||[]).length?`<div class="team-meta">${t.parts.map(x=>esc(x.name)).join(" + ")}</div>`:""}</td><td class="num">${a.tR?nf.format(a.tR):"–"}</td><td class="num">${cellN(a.aR)}</td><td>${rateCell(rr(a.mR,a.tR))}</td><td class="num">${a.tP?nf.format(a.tP):"–"}</td><td class="num">${cellN(a.aP)}</td><td>${rateCell(rr(a.mP,a.tP))}</td><td class="num"><b>${nf.format(Math.round(a.pool))}</b></td><td><button class="ghost small" data-act="yview" data-v="${t.id}">상세</button></td></tr>`; });
   h+=`</tbody></table></div>`;
   return h;
 }
 function teamYtd(months, tid){
-  const a={tR:0,aR:0,tP:0,aP:0,pool:0,n:0};
+  const a={tR:0,aR:0,tP:0,aP:0,pool:0,n:0,mR:0,mP:0,mN:0};
   months.forEach(x=>{ if(!x.d||!x.d.showAct) return; const r=x.d.co.rows.find(z=>z.t.id===tid); if(!r||r.ac.rev==null||r.ac.profit==null) return;
     a.n++; a.tR+=r.tg.rev||0; a.aR+=r.ac.rev||0; a.tP+=r.tg.profit||0; a.aP+=r.ac.profit||0;
+    if(r.tg.rev>0){ a.mR+=r.ac.rev||0; a.mN++; } if(r.tg.profit>0) a.mP+=r.ac.profit||0;
     if(x.d.confirmed&&x.d.co.complete) a.pool+=r.pool; });
   return a;
 }
@@ -1158,8 +1159,8 @@ function yearTeam(months, team){
     const v = yearMetric==="rev"? r.ac.rev : r.ac.profit;
     ac.push(x.d.showAct && v!=null ? v : null); });
   let h=`<div class="kpis">
-    <div class="kpi"><span class="eyebrow">누계 매출</span><span class="v">${man(a.aR)}</span><span class="s">${a.tR?`목표 ${man(a.tR)} · <span class="pill ${rateClass(rr(a.aR,a.tR))}">${pct(rr(a.aR,a.tR))}</span>`:"목표 미설정"}</span></div>
-    <div class="kpi"><span class="eyebrow">누계 팀 영업이익</span><span class="v" style="${a.aP<0?"color:var(--bad)":""}">${man(a.aP)}</span><span class="s">${a.tP?`목표 ${man(a.tP)} · <span class="pill ${rateClass(rr(a.aP,a.tP))}">${pct(rr(a.aP,a.tP))}</span>`:"목표 미설정"}</span></div>
+    <div class="kpi"><span class="eyebrow">누계 매출</span><span class="v">${man(a.aR)}</span><span class="s">${a.tR?`목표 ${man(a.tR)} · 같은 ${a.mN}개월 실적 ${man(a.mR)} · <span class="pill ${rateClass(rr(a.mR,a.tR))}">${pct(rr(a.mR,a.tR))}</span>`:"목표 미설정"}</span></div>
+    <div class="kpi"><span class="eyebrow">누계 팀 영업이익</span><span class="v" style="${a.aP<0?"color:var(--bad)":""}">${man(a.aP)}</span><span class="s">${a.tP?`목표 ${man(a.tP)} · 같은 ${a.mN}개월 실적 ${man(a.mP)} · <span class="pill ${rateClass(rr(a.mP,a.tP))}">${pct(rr(a.mP,a.tP))}</span>`:"목표 미설정"}</span></div>
     <div class="kpi"><span class="eyebrow">누계 팀 성과급</span><span class="v">${man(a.pool)}</span><span class="s">목표 확정한 달 기준</span></div>
     <div class="kpi"><span class="eyebrow">실적 입력</span><span class="v">${a.n}개월</span><span class="s">${mems.map(m=>esc(m.name)).join(" · ")}</span></div></div>`;
   h+=metricSeg([["rev","매출"],["op","팀 영업이익"]])+chart(tg,ac,team.name);
@@ -1176,7 +1177,7 @@ function yearTeam(months, team){
       <td class="num">${cellN(nz(r.tg.profit))}</td><td class="num">${has?cellN(r.ac.profit):dash}</td><td>${has&&r.tg.profit?rateCell(r.r.profRate):dash}</td>
       <td>${st}</td><td class="num">${pay?`<b>${cellN(r.pool)}</b>${x.d.co.complete?"":`<div class="small muted">잠정</div>`}`:(has?`<span class="small muted">목표 확정 후</span>`:dash)}</td>
       ${mems.map((m,i)=>`<td class="num">${(pay||ps[i]?.isFixed)?cellN((ps[i]?.amt||0)):dash}</td>`).join("")}<td>${openBtn(x)}</td></tr>`; });
-  h+=`<tr class="total"><td>누계</td><td class="l">${a.n}개월</td><td class="num">${a.tR?nf.format(a.tR):"–"}</td><td class="num">${nf.format(a.aR)}</td><td>${rateCell(rr(a.aR,a.tR))}</td><td class="num">${a.tP?nf.format(a.tP):"–"}</td><td class="num">${nf.format(a.aP)}</td><td>${rateCell(rr(a.aP,a.tP))}</td><td></td><td class="num">${nf.format(Math.round(a.pool))}</td>${memTot.map(v=>`<td class="num">${nf.format(Math.floor(v))}</td>`).join("")}<td></td></tr>`;
+  h+=`<tr class="total"><td>누계</td><td class="l">${a.n}개월</td><td class="num">${a.tR?nf.format(a.tR):"–"}</td><td class="num">${nf.format(a.aR)}</td><td>${rateCell(rr(a.mR,a.tR))}</td><td class="num">${a.tP?nf.format(a.tP):"–"}</td><td class="num">${nf.format(a.aP)}</td><td>${rateCell(rr(a.mP,a.tP))}</td><td></td><td class="num">${nf.format(Math.round(a.pool))}</td>${memTot.map(v=>`<td class="num">${nf.format(Math.floor(v))}</td>`).join("")}<td></td></tr>`;
   h+=`</tbody></table></div><p class="small muted" style="margin:0">금액 단위: 원 · 팀 영업이익은 공통경비(임차료 등) 배분 후 금액입니다.</p>`;
   if(parts.length){
     const tot=parts.map(()=>({rev:0,cost:0,profit:0}));
