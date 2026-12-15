@@ -827,7 +827,7 @@ function actualView(){
   const totRev = co.tgRev? co.acRev/co.tgRev*100:null;
   const tl = conf? "확정 목표" : "목표(미확정)";
   let h = conf
-    ? `<div class="notice lock"><span>확정 목표 기준 · ${fmtDate(p.confirmed.at)} 확정 · 확정 당시 산정 기준 적용</span><span class="small">${entered}/${need}개 항목 실적 입력</span></div>`
+    ? `<div class="notice lock"><span>확정 목표 기준 · ${fmtDate(p.confirmed.at)} 확정 · ${p.confirmed.ruleAt?`산정 기준 ${fmtDate(p.confirmed.ruleAt)} 반영본 적용`:"확정 당시 산정 기준 적용"}</span><span class="small">${entered}/${need}개 항목 실적 입력</span></div>`
     : `<div class="notice warn"><span><b>${esc(p.label)} 목표가 아직 확정되지 않았습니다.</b> 실적은 입력·저장되지만, 성과급은 목표를 확정한 뒤에 계산됩니다.${p.source?` · 실적 출처: ${esc(p.source)}`:""}</span><span class="actions"><a href="#plan"><button>목표 설정으로 가기</button></a><span class="small">${entered}/${need}개 항목 실적 입력</span></span></div>`;
   if(conf){
     if(!co.complete) h+=`<div class="notice warn"><span>전사 조건(전사 영업이익 달성률·총액 상한)은 모든 팀 실적과 공통비 실제 비용을 입력하면 적용됩니다. 지금 보이는 성과급은 잠정치입니다.</span></div>`;
@@ -891,7 +891,14 @@ function actualView(){
 
 function ruleView(){
   const r=config.rule; const dis=!canWrite;
-  const cp = cur(); let h = cp&&cp.status==="confirmed" ? `<div class="notice lock"><span>${esc(cp.label)}은 이미 확정되어 확정 당시 기준을 계속 씁니다. 여기서 바꾼 내용은 작성 중인 기간과 앞으로 확정할 기간에 적용됩니다.</span></div>` : "";
+  const cp = cur(); let h = "";
+  if(cp&&cp.status==="confirmed"&&cp.confirmed){
+    const same = JSON.stringify([cp.confirmed.rule,cp.confirmed.teams,cp.confirmed.overheads])===JSON.stringify([config.rule,config.teams,config.overheads]);
+    const when = cp.confirmed.ruleAt? ` · 산정 기준 마지막 반영 ${fmtDate(cp.confirmed.ruleAt)}` : "";
+    h += `<div class="notice lock"><span>${esc(cp.label)}은 확정되어 실적 비교 · 지급액에 <b>확정본 기준</b>을 씁니다${when}. ${same?"지금 산정 기준과 확정본 기준이 같습니다.":"<b>지금 산정 기준이 확정본과 다릅니다.</b> 아래 버튼을 누르면 이 기간의 실적 비교 · 지급액에도 반영됩니다."}</span>${canWrite&&!same&&pendingConfirm!=="apply-rule"?`<span class="actions"><button class="primary" data-act="ask-apply-rule">실적 비교 · 지급액 수정하기</button></span>`:""}</div>`;
+    if(pendingConfirm==="apply-rule" && canWrite) h+=`<div class="notice warn"><span><b>${esc(cp.label)} 확정본에 지금 산정 기준을 반영할까요?</b> 성과급 방식·상한·전사 조건, 개인 배분 비율, 공통비 부서 구성이 지금 설정으로 바뀌고 지급액이 다시 계산됩니다. 확정된 팀 목표와 공통비 예산은 그대로입니다.</span>
+      <span class="actions"><button class="primary" data-act="do-apply-rule">반영하기</button><button class="ghost" data-act="cancel-ask">취소</button></span></div>`;
+  }
   const num = (key,label,suffix,hint)=>`<div class="field"><label for="r-${key}">${label}</label><div class="inline"><input type="text" id="r-${key}" data-r="${key}" value="${r[key]}" ${dis?"disabled":""}><span>${suffix}</span></div>${hint?`<span class="hint">${hint}</span>`:""}</div>`;
   h+=`<section class="panel"><div class="panel-head"><h2>팀 성과급 방식</h2></div>
     <div class="seg" role="group" aria-label="방식">
@@ -1386,6 +1393,12 @@ document.addEventListener("click", e=>{
   if(act==="ask-confirm"){ pendingConfirm="confirm"; render(); return; }
   if(act==="ask-unlock"){ pendingConfirm="unlock"; render(); return; }
   if(act==="ask-delete"){ pendingConfirm="delete"; render(); return; }
+  if(act==="ask-apply-rule"){ pendingConfirm="apply-rule"; render(); return; }
+  if(act==="do-apply-rule" && p && p.confirmed){
+    p.confirmed.prevRule={rule:p.confirmed.rule, teams:p.confirmed.teams, overheads:p.confirmed.overheads, at:p.confirmed.ruleAt||p.confirmed.at};
+    p.confirmed.rule=clone(config.rule); p.confirmed.teams=clone(config.teams); p.confirmed.overheads=clone(config.overheads); p.confirmed.ruleAt=new Date().toISOString();
+    pendingConfirm=null; queueSave(currentId); render(); return;
+  }
   if(act==="cancel-ask"){ pendingConfirm=null; render(); return; }
   if(act==="do-confirm" && p){
     p.status="confirmed";
