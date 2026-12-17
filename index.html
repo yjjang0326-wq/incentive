@@ -842,7 +842,7 @@ function actualView(){
     <div class="kpi"><span class="eyebrow">공통비 실제</span><span class="v">${man(co.acCost)}</span><span class="s">${co.tgCost?`예산 ${man(co.tgCost)}`:"예산 미설정"}</span></div>
   </div>`;
 
-  h+=`<section class="panel"><div class="panel-head"><h2>팀별 ${conf?"목표 대비 ":""}실적</h2><span class="small muted">단위: 원 · 팀 영업이익은 공통경비 배분 후 금액 · 막대의 눈금선이 100%</span></div>
+  h+=`<section class="panel"><div class="panel-head"><h2>팀별 ${conf?"목표 대비 ":""}실적</h2><span class="small muted">단위: 원 · 팀 영업이익은 ${p.profitBasis==="dept"?"공통경비 배분 전 금액(손익시트 부서이익)":"공통경비 배분 후 금액"} · 막대의 눈금선이 100%</span></div>
   <div class="tbl-wrap"><table><thead><tr><th class="l">팀</th><th>${tl} 매출</th><th>실제 매출</th><th>매출 달성률</th><th>${tl} 팀 영업이익</th><th>실제 팀 영업이익</th><th>영업이익 달성률</th><th>종합</th><th>팀 성과급</th></tr></thead><tbody>`;
   co.rows.forEach(({t,tg,ac,r,pool})=>{
     const parts = t.parts||[];
